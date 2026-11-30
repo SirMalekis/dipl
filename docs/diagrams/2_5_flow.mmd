@@ -1,0 +1,38 @@
+%% Упрощённая блок-схема одного запуска и серии прогонов
+%% Названия действий намеренно условные: без имён классов и методов
+flowchart TD
+
+    START([Старт]) --> SCEN["Задать сценарий<br/>и параметры"]
+    SCEN --> BUILD["Собрать сеть"]
+    BUILD --> CONNECT{"Сеть связна?"}
+    CONNECT -- "нет" --> BUILD
+    CONNECT -- "да" --> ROUTE["Рассчитать маршруты<br/>и качество"]
+    ROUTE --> EVENT["Запустить<br/>следующее событие"]
+
+    EVENT --> WHAT{"Что произошло?"}
+    WHAT -- "атака" --> ATTACK["Выбрать цель<br/>и проверить отказ"]
+    WHAT -- "ремонт" --> REPAIR["Завершить ремонт<br/>и освободить слот"]
+
+    ATTACK --> CHANGED{"Состояние<br/>изменилось?"}
+    REPAIR --> CHANGED
+
+    CHANGED -- "да" --> RECALC["Пересчитать маршруты<br/>и метрики"]
+    RECALC --> SNAPSHOT["Зафиксировать<br/>срез метрик"]
+    CHANGED -- "нет" --> SNAPSHOT
+
+    SNAPSHOT --> TIME{"Время<br/>вышло?"}
+    TIME -- "нет" --> EVENT
+    TIME -- "да" --> SAVE["Сохранить<br/>результат прогона"]
+
+    SAVE --> MORE{"Есть ещё<br/>прогоны?"}
+    MORE -- "да" --> BUILD
+    MORE -- "нет" --> AGG["Свести серию<br/>и выгрузить CSV"]
+    AGG --> SHOW["Открыть таблицы<br/>и графики"]
+    SHOW --> STOP([Стоп])
+
+    classDef action fill:#eef7ee,stroke:#2e7d32,color:#102a12;
+    classDef decision fill:#fff4e5,stroke:#b26a00,color:#3d2600;
+    classDef terminal fill:#e8f1fb,stroke:#2f5597,color:#10233f;
+    class SCEN,BUILD,ROUTE,EVENT,ATTACK,REPAIR,RECALC,SNAPSHOT,SAVE,AGG,SHOW action;
+    class CONNECT,WHAT,CHANGED,TIME,MORE decision;
+    class START,STOP terminal;

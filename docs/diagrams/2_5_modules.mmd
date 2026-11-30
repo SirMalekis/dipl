@@ -1,0 +1,46 @@
+%% Диаграмма модулей NetSim 2.0 (раздел 2.5)
+%% Вставка: Mermaid Live Editor, VS Code (Markdown Preview Mermaid), draw.io (Mermaid import)
+flowchart LR
+
+    subgraph UI["Python-оболочка"]
+        direction TB
+        GUI1["Задать сценарий<br/>и параметры"]
+        GUI2["Запустить расчёт<br/>и показать прогресс"]
+        GUI3["Открыть результаты<br/>и графики"]
+    end
+
+    subgraph CORE["C++20 netsim.exe"]
+        direction TB
+        CFG["Конфигурация<br/>config.ini + CLI"]
+        TOPO["Граф и топология<br/>генерация, профили,<br/>структурные метрики"]
+        ROUTE["Маршрутизация и QoS<br/>Дейкстра, MSA,<br/>M/M/1(K), Y.1541"]
+        SIM["Дискретно-событийное ядро<br/>атаки, отказы,<br/>очередь ремонта, слоты"]
+        MC["Монте-Карло<br/>серия прогонов<br/>и агрегация"]
+        EXP["Экспорт<br/>CSV-файлы"]
+    end
+
+    subgraph DATA["Данные на диске"]
+        INI["config.ini<br/>параметры запуска"]
+        CSV["results/<br/>CSV и PNG"]
+    end
+
+    GUI1 -->|"пишет"| INI
+    INI -->|"читает"| CFG
+    GUI2 -->|"запускает<br/>--config --out"| CFG
+    CFG -->|"сценарий, seed,<br/>лимиты"| TOPO
+    TOPO -->|"граф, профили,<br/>ёмкости, задержки"| ROUTE
+    TOPO -->|"узлы, дуги,<br/>P_attack, C_repair"| SIM
+    ROUTE -->|"маршруты, IPTD,<br/>IPLR, Q, E_QoS"| SIM
+    SIM -.->|"состояние изменилось:<br/>пересчитать маршруты"| ROUTE
+    SIM -->|"результат<br/>одного прогона"| MC
+    MC -->|"серия, средние,<br/>доверительные интервалы"| EXP
+    EXP -->|"запись"| CSV
+    CSV -->|"pandas:<br/>таблицы и графики"| GUI3
+    GUI2 -.->|"stdout: PROGRESS"| GUI3
+
+    classDef ui fill:#e8f1fb,stroke:#2f5597,color:#10233f;
+    classDef core fill:#eef7ee,stroke:#2e7d32,color:#102a12;
+    classDef data fill:#fff4e5,stroke:#b26a00,color:#3d2600;
+    class GUI1,GUI2,GUI3 ui;
+    class CFG,TOPO,ROUTE,SIM,MC,EXP core;
+    class INI,CSV data;
