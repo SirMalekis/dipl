@@ -31,6 +31,8 @@ struct MCResult {
     Stat e_phys;
     Stat e_qos;
     Stat qos_ratio;
+    Stat reachable_ratio;
+    Stat qos_reachable_ratio;
     Stat iptd_ms;
     Stat iplr;
     Stat ipdv_ms;

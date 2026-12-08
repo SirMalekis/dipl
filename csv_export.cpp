@@ -80,7 +80,10 @@ void exportTopologyComparison(const TopoCompResult& comparison,
 
     file << "topology,lcc_mean,lcc_ci,phi_w_mean,phi_w_ci,"
             "eff_mean,eff_ci,eff_qos_mean,eff_qos_ci,"
-            "qos_ratio_mean,qos_ratio_ci,iptd_mean_ms,iptd_ci,"
+            "qos_ratio_mean,qos_ratio_ci,"
+            "reachable_ratio_mean,reachable_ratio_ci,"
+            "qos_reachable_ratio_mean,qos_reachable_ratio_ci,"
+            "iptd_mean_ms,iptd_ci,"
             "iplr_mean,iplr_ci,ipdv_mean_ms,ipdv_ci,"
             "queue_mean,queue_ci,exhaustion_rate,baseline_qos_rate\n";
 
@@ -91,6 +94,9 @@ void exportTopologyComparison(const TopoCompResult& comparison,
              << mc.e_phys.mean << "," << mc.e_phys.ci << ","
              << mc.e_qos.mean << "," << mc.e_qos.ci << ","
              << mc.qos_ratio.mean << "," << mc.qos_ratio.ci << ","
+             << mc.reachable_ratio.mean << "," << mc.reachable_ratio.ci << ","
+             << mc.qos_reachable_ratio.mean << ","
+             << mc.qos_reachable_ratio.ci << ","
              << mc.iptd_ms.mean << "," << mc.iptd_ms.ci << ","
              << mc.iplr.mean << "," << mc.iplr.ci << ","
              << mc.ipdv_ms.mean << "," << mc.ipdv_ms.ci << ","

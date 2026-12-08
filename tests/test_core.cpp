@@ -279,6 +279,10 @@ int main() {
     checkNear(healthy.phi_w, 1.0, 1e-12, "Метрики: φ_w здоровой сети");
     checkNear(healthy.e_qos_norm, 1.0, 1e-12,
               "Метрики: E_QoS_norm здоровой сети");
+    checkNear(healthy.reachable_ratio, 1.0, 1e-12,
+              "Метрики: R_reach здоровой сети");
+    checkNear(healthy.qos_reachable_ratio, 1.0, 1e-12,
+              "Метрики: Q|R здоровой сети");
 
     line.nodes[2].state = 0;
     const TrafficAssignment broken =
@@ -289,6 +293,8 @@ int main() {
     checkNear(degraded.phi_w, 2.0 / 3.0, 1e-12,
               "Метрики: φ_w при отказе узла");
     check(degraded.e_qos_norm < 1.0, "Метрики: E_QoS падает при отказе");
+    check(degraded.reachable_ratio <= healthy.reachable_ratio,
+          "Метрики: R_reach не растёт при отказе");
 
     // Затор без отказов: 90 % загрузки, буфер 20 пакетов.
     TopologyParams mesh_params;

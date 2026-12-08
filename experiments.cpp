@@ -100,6 +100,55 @@ std::pair<double, double> mannWhitneyU(const std::vector<double>& a,
     return {U, p};
 }
 
+// Парный критерий Уилкоксона для связанных выборок (общие случайные числа).
+std::pair<double, double> wilcoxonSignedRank(const std::vector<double>& a,
+                                             const std::vector<double>& b) {
+    const int n = static_cast<int>(std::min(a.size(), b.size()));
+    if (n < 2) return {0.0, 1.0};
+
+    std::vector<double> diff;
+    diff.reserve(n);
+    for (int i = 0; i < n; ++i) {
+        const double d = b[i] - a[i];
+        if (std::abs(d) > 1e-15) diff.push_back(d);
+    }
+    if (diff.empty()) return {0.0, 1.0};
+
+    std::vector<std::pair<double, int>> ranked;
+    ranked.reserve(diff.size());
+    for (int i = 0; i < static_cast<int>(diff.size()); ++i)
+        ranked.push_back({std::abs(diff[i]), i});
+    std::sort(ranked.begin(), ranked.end(),
+              [](const auto& lhs, const auto& rhs) {
+                  return lhs.first < rhs.first;
+              });
+
+    const int m = static_cast<int>(ranked.size());
+    double w_plus = 0.0;
+    double tie_sum = 0.0;
+    for (int i = 0; i < m;) {
+        int j = i + 1;
+        while (j < m && ranked[j].first == ranked[i].first) ++j;
+        const double rank = (i + j + 1) / 2.0;
+        for (int k = i; k < j; ++k) {
+            if (diff[ranked[k].second] > 0.0) w_plus += rank;
+        }
+        const double ties = static_cast<double>(j - i);
+        tie_sum += ties * ties * ties - ties;
+        i = j;
+    }
+
+    const double mean = m * (m + 1) / 4.0;
+    double variance = m * (m + 1.0) * (2.0 * m + 1.0) / 24.0;
+    variance -= tie_sum / 48.0;
+    if (variance <= 0.0) return {w_plus, 1.0};
+
+    double z = (std::abs(w_plus - mean) - 0.5) / std::sqrt(variance);
+    if (z < 0.0) z = 0.0;
+    const double p = std::erfc(z / std::sqrt(2.0));
+    return {w_plus, p};
+}
+
 template <typename Member>
 double timeAverage(const SimResult& result, Member member) {
     if (result.metrics.size() < 2) {
@@ -202,6 +251,7 @@ MCResult runMonteCarlo(const SimConfig& base, int n_sims,
     if (n_sims < 1) n_sims = 1;
 
     std::vector<double> lcc_v, phi_v, ephys_v, eqos_v, qos_v;
+    std::vector<double> reach_v, qos_reach_v;
     std::vector<double> iptd_v, iplr_v, ipdv_v, queue_v, ffail_v, res_v;
     int exhausted = 0;
     int baseline_ok = 0;
@@ -218,6 +268,9 @@ MCResult runMonteCarlo(const SimConfig& base, int n_sims,
         ephys_v.push_back(timeAverage(result, &NetworkMetrics::e_phys_norm));
         eqos_v.push_back(timeAverage(result, &NetworkMetrics::e_qos_norm));
         qos_v.push_back(timeAverage(result, &NetworkMetrics::qos_ratio));
+        reach_v.push_back(timeAverage(result, &NetworkMetrics::reachable_ratio));
+        qos_reach_v.push_back(
+            timeAverage(result, &NetworkMetrics::qos_reachable_ratio));
         iptd_v.push_back(timeAverage(result, &NetworkMetrics::iptd_mean_ms));
         iplr_v.push_back(timeAverage(result, &NetworkMetrics::iplr_mean));
         ipdv_v.push_back(timeAverage(result, &NetworkMetrics::ipdv_mean_ms));
@@ -240,6 +293,8 @@ MCResult runMonteCarlo(const SimConfig& base, int n_sims,
     out.e_phys = makeStat(ephys_v);
     out.e_qos = makeStat(eqos_v);
     out.qos_ratio = makeStat(qos_v);
+    out.reachable_ratio = makeStat(reach_v);
+    out.qos_reachable_ratio = makeStat(qos_reach_v);
     out.iptd_ms = makeStat(iptd_v);
     out.iplr = makeStat(iplr_v);
     out.ipdv_ms = makeStat(ipdv_v);
@@ -389,7 +444,7 @@ StrategyResults runStrategyComparison(
         for (double r : resource_levels) {
             auto compare = [](const std::vector<double>& fifo,
                               const std::vector<double>& triage) {
-                auto [U, p] = mannWhitneyU(fifo, triage);
+                auto [U, p] = wilcoxonSignedRank(fifo, triage);
                 const bool sig = p < 0.05;
                 const double mf =
                     std::accumulate(fifo.begin(), fifo.end(), 0.0) / fifo.size();

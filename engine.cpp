@@ -188,7 +188,8 @@ SimResult runSimulation(const Graph& graph, const SimConfig& config) {
             return pool[pick(rng)];
         }
 
-        // targeted: узел с максимальной степенью, ties — случайно.
+        // targeted: исходная степень узла в графе; ties — случайно.
+        // Ограничение вектора: степень не пересчитывается по активному подграфу.
         int best_degree = -1;
         for (int node : active) best_degree = std::max(best_degree, g.degree(node));
         std::vector<int> candidates;
