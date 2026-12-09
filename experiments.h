@@ -23,8 +23,7 @@ struct Stat {
     double se = 0.0;
 };
 
-struct MCResult {
-    int n_sims = 0;
+struct MCResult {    int n_sims = 0;
 
     Stat lcc;
     Stat phi_w;
@@ -90,6 +89,10 @@ std::pair<double, double> confidenceInterval(const std::vector<double>& samples)
 SigMap pairwiseSignificance(
     const std::map<std::string, std::vector<double>>& raw_samples,
     double alpha = 0.05);
+
+// Парный критерий Уилкоксона; возвращает двусторонний p-value.
+double pairedWilcoxonP(const std::vector<double>& a,
+                       const std::vector<double>& b);
 
 // Один сценарий Монте-Карло.
 MCResult runMonteCarlo(const SimConfig& base,

@@ -143,6 +143,33 @@ std::pair<double, double> wilcoxonSignedRank(const std::vector<double>& a,
     variance -= tie_sum / 48.0;
     if (variance <= 0.0) return {w_plus, 1.0};
 
+    // Точное распределение знаковых рангов при малых m (без нормального
+    // приближения, которое антиконсервативно при m < 15).
+    if (m <= 15) {
+        std::vector<double> ranks(m);
+        for (int i = 0; i < m;) {
+            int j = i + 1;
+            while (j < m && ranked[j].first == ranked[i].first) ++j;
+            const double rank = (i + j + 1) / 2.0;
+            for (int k = i; k < j; ++k) ranks[k] = rank;
+            i = j;
+        }
+        const long long total = 1LL << m;
+        long long le = 0;
+        long long ge = 0;
+        for (long long mask = 0; mask < total; ++mask) {
+            double w = 0.0;
+            for (int i = 0; i < m; ++i)
+                if (mask & (1LL << i)) w += ranks[i];
+            if (w <= w_plus + 1e-12) ++le;
+            if (w >= w_plus - 1e-12) ++ge;
+        }
+        const double p_exact = std::min(1.0, 2.0 * std::min(
+            static_cast<double>(le) / total,
+            static_cast<double>(ge) / total));
+        return {w_plus, p_exact};
+    }
+
     double z = (std::abs(w_plus - mean) - 0.5) / std::sqrt(variance);
     if (z < 0.0) z = 0.0;
     const double p = std::erfc(z / std::sqrt(2.0));
@@ -173,6 +200,11 @@ void report(const ProgressFn& progress, double fraction,
 }
 
 }  // namespace
+
+double pairedWilcoxonP(const std::vector<double>& a,
+                       const std::vector<double>& b) {
+    return wilcoxonSignedRank(a, b).second;
+}
 
 std::pair<double, double> confidenceInterval(
     const std::vector<double>& samples) {
@@ -269,8 +301,12 @@ MCResult runMonteCarlo(const SimConfig& base, int n_sims,
         eqos_v.push_back(timeAverage(result, &NetworkMetrics::e_qos_norm));
         qos_v.push_back(timeAverage(result, &NetworkMetrics::qos_ratio));
         reach_v.push_back(timeAverage(result, &NetworkMetrics::reachable_ratio));
+        const double reachable_pairs =
+            timeAverage(result, &NetworkMetrics::reachable_pairs);
+        const double conforming_pairs =
+            timeAverage(result, &NetworkMetrics::conforming_pairs);
         qos_reach_v.push_back(
-            timeAverage(result, &NetworkMetrics::qos_reachable_ratio));
+            reachable_pairs > 0.0 ? conforming_pairs / reachable_pairs : 0.0);
         iptd_v.push_back(timeAverage(result, &NetworkMetrics::iptd_mean_ms));
         iplr_v.push_back(timeAverage(result, &NetworkMetrics::iplr_mean));
         ipdv_v.push_back(timeAverage(result, &NetworkMetrics::ipdv_mean_ms));

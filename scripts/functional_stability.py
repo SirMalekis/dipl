@@ -14,7 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 EXE = ROOT / "x64" / "Release" / "netsim.exe"
 TOPO = "star,ring,full_mesh,erdos_renyi,barabasi_albert"
-SEEDS = range(42, 62)
+SEEDS = [42 + i * 1000003 for i in range(20)]
+T_CRIT_19 = 2.093  # t(0.975, 19)
 MODES = {
     "base": [
         "--lambda", "1.0", "--resources", "200", "--slots", "3",
@@ -65,11 +66,14 @@ def trapz(times: list[float], values: list[float]) -> float:
 def metrics(rows: list[dict[str, float]], q_ref: float) -> dict[str, float]:
     t = [float(r["time"]) for r in rows]
     q = [float(r["qos_ratio"]) for r in rows]
-    qr = [float(r["qos_reachable_ratio"]) for r in rows]
+    reachable = [float(r["reachable_pairs"]) for r in rows]
+    conforming = [float(r["conforming_pairs"]) for r in rows]
     duration = max(t[-1] - t[0], 1e-9)
     q_min = min(q)
     q_avg = trapz(t, q) / duration
-    qr_avg = trapz(t, qr) / duration
+    reach_avg = trapz(t, reachable) / duration
+    conf_avg = trapz(t, conforming) / duration
+    qr_avg = conf_avg / reach_avg if reach_avg > 0.0 else 0.0
     q_crit = max(0.01, 0.5 * q_ref)
     q_rec = max(0.02, 0.9 * q_ref)
     t_ff = next((t[i] for i, x in enumerate(q) if x < q_crit), None)
@@ -85,10 +89,9 @@ def metrics(rows: list[dict[str, float]], q_ref: float) -> dict[str, float]:
         "q_avg": q_avg,
         "q_min": q_min,
         "q_reach_avg": qr_avg,
-        "s_f": q_avg,
-        "t_ff": t_ff if t_ff is not None else -1.0,
+        "t_ff": t_ff if t_ff is not None else 0.0,
         "t_out": t_out,
-        "t_rec": t_rec if t_rec is not None else -1.0,
+        "t_rec": t_rec,
     }
 
 
@@ -108,9 +111,22 @@ def aggregate(mode: str) -> None:
         out = {"mode": mode, "topology": topo, "n_seeds": len(samples)}
         for key in samples[0]:
             vals = [s[key] for s in samples]
-            out[f"{key}_mean"] = sum(vals) / len(vals)
-            out[f"{key}_ci"] = 1.96 * (sum((x - out[f"{key}_mean"]) ** 2 for x in vals)
-                                       / max(len(vals) - 1, 1)) ** 0.5 / math.sqrt(len(vals))
+            if key == "t_rec":
+                recovered = [x for x in vals if x is not None]
+                out["recovered_rate"] = len(recovered) / len(vals)
+                if recovered:
+                    out["t_rec_mean"] = sum(recovered) / len(recovered)
+                    sd = (sum((x - out["t_rec_mean"]) ** 2 for x in recovered)
+                          / max(len(recovered) - 1, 1)) ** 0.5
+                    out["t_rec_ci"] = T_CRIT_19 * sd / math.sqrt(len(recovered))
+                else:
+                    out["t_rec_mean"] = float("nan")
+                    out["t_rec_ci"] = float("nan")
+                continue
+            mean = sum(vals) / len(vals)
+            sd = (sum((x - mean) ** 2 for x in vals) / max(len(vals) - 1, 1)) ** 0.5
+            out[f"{key}_mean"] = mean
+            out[f"{key}_ci"] = T_CRIT_19 * sd / math.sqrt(len(vals))
         rows_out.append(out)
     path = root / "functional_metrics.csv"
     with path.open("w", newline="", encoding="utf-8") as f:

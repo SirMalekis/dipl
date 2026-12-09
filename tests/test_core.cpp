@@ -6,6 +6,7 @@
 #include "config.h"
 #include "csv_export.h"
 #include "engine.h"
+#include "experiments.h"
 #include "metrics.h"
 #include "qos.h"
 #include "topology.h"
@@ -406,6 +407,13 @@ int main() {
     check(std::abs(recovered.metrics.back().lcc -
                    repeat.metrics.back().lcc) < 1e-12,
           "DES: воспроизводимость");
+
+    // Парный Уилкоксон: все пять разностей положительны, точный p=2/32.
+    const double p_wilcoxon = pairedWilcoxonP(
+        {1.0, 2.0, 3.0, 4.0, 5.0},
+        {2.0, 3.0, 4.0, 5.0, 6.0});
+    checkNear(p_wilcoxon, 0.0625, 1e-12,
+              "Статистика: точный Уилкоксон m=5");
 
     // ---------------------------------------------------------------------
     // CSV
