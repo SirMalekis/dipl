@@ -98,6 +98,8 @@ def plot_timeseries(fig: Figure, frame: pd.DataFrame, topology: str) -> None:
             label="LCC")
     ax.plot(time, _get(frame, "qos_ratio"), color=C_Q, lw=1.6,
             ls="-.", label="Доля пар с QoS")
+    ax.plot(time, _get(frame, "qos_reachable_ratio"), color=C_IPLR, lw=1.4,
+            ls=":", label="Q|R (среди достижимых)")
     ax.set_ylim(-0.02, 1.08)
     ax.set_ylabel("Нормированная метрика")
     ax.set_title(f"Деградация сети: {topology}", pad=10)
