@@ -46,7 +46,7 @@ def main() -> None:
             xs = [float(v[key]) for v in values if v[key] not in ("", "nan")]
             mean = statistics.mean(xs)
             row[f"{key}_mean"] = mean
-            row[f"{key}_ci"] = (1.96 * statistics.stdev(xs) / math.sqrt(len(xs))
+            row[f"{key}_ci"] = (1.972 * statistics.stdev(xs) / math.sqrt(len(xs))
                                 if len(xs) > 1 else 0.0)
         rows.append(row)
     path = out_root / "structure_ensemble.csv"

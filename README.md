@@ -178,6 +178,14 @@ GUI создаёт прогоны с именем `runs/<сценарий>_<ГГ
 python run_gui.py --selftest
 ```
 
+Полный воспроизводимый прогон (7 серий + functional + structural):
+
+```powershell
+.\scripts\run_full_experiments.ps1
+```
+
+Модульных проверок — 92.
+
 ## Документация
 
 - [Теоретическое обоснование](docs/01_teoriya.md)

@@ -15,7 +15,18 @@ ROOT = Path(__file__).resolve().parents[1]
 EXE = ROOT / "x64" / "Release" / "netsim.exe"
 TOPO = "star,ring,full_mesh,erdos_renyi,barabasi_albert"
 SEEDS = [42 + i * 1000003 for i in range(20)]
-T_CRIT_19 = 2.093  # t(0.975, 19)
+
+T_TABLE = [0.0, 12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365,
+           2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131,
+           2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074, 2.069,
+           2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042]
+
+def t_critical(df: int) -> float:
+    if df <= 0:
+        return float("nan")
+    if df <= 30:
+        return T_TABLE[df]
+    return 1.96
 MODES = {
     "base": [
         "--lambda", "1.0", "--resources", "200", "--slots", "3",
@@ -89,7 +100,7 @@ def metrics(rows: list[dict[str, float]], q_ref: float) -> dict[str, float]:
         "q_avg": q_avg,
         "q_min": q_min,
         "q_reach_avg": qr_avg,
-        "t_ff": t_ff if t_ff is not None else 0.0,
+        "t_ff": t_ff if t_ff is not None else float("nan"),
         "t_out": t_out,
         "t_rec": t_rec,
     }
@@ -116,9 +127,13 @@ def aggregate(mode: str) -> None:
                 out["recovered_rate"] = len(recovered) / len(vals)
                 if recovered:
                     out["t_rec_mean"] = sum(recovered) / len(recovered)
-                    sd = (sum((x - out["t_rec_mean"]) ** 2 for x in recovered)
-                          / max(len(recovered) - 1, 1)) ** 0.5
-                    out["t_rec_ci"] = T_CRIT_19 * sd / math.sqrt(len(recovered))
+                    if len(recovered) > 1:
+                        sd = (sum((x - out["t_rec_mean"]) ** 2 for x in recovered)
+                              / (len(recovered) - 1)) ** 0.5
+                        out["t_rec_ci"] = (t_critical(len(recovered) - 1) * sd
+                                           / math.sqrt(len(recovered)))
+                    else:
+                        out["t_rec_ci"] = float("nan")
                 else:
                     out["t_rec_mean"] = float("nan")
                     out["t_rec_ci"] = float("nan")
@@ -126,7 +141,7 @@ def aggregate(mode: str) -> None:
             mean = sum(vals) / len(vals)
             sd = (sum((x - mean) ** 2 for x in vals) / max(len(vals) - 1, 1)) ** 0.5
             out[f"{key}_mean"] = mean
-            out[f"{key}_ci"] = T_CRIT_19 * sd / math.sqrt(len(vals))
+            out[f"{key}_ci"] = t_critical(len(vals) - 1) * sd / math.sqrt(len(vals))
         rows_out.append(out)
     path = root / "functional_metrics.csv"
     with path.open("w", newline="", encoding="utf-8") as f:
