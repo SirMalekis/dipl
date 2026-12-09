@@ -26,7 +26,8 @@ def t_critical(df: int) -> float:
         return float("nan")
     if df <= 30:
         return T_TABLE[df]
-    return 1.96
+    z = 1.959964
+    return z + (z**3 + z) / (4 * df) + (5 * z**5 + 16 * z**3 + 3 * z) / (96 * df * df)
 MODES = {
     "base": [
         "--lambda", "1.0", "--resources", "200", "--slots", "3",

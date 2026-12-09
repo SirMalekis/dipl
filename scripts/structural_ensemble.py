@@ -21,6 +21,19 @@ METRICS = [
 ]
 
 
+def t_critical(df: int) -> float:
+    if df <= 0:
+        return float("nan")
+    table = [0, 12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365,
+             2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131,
+             2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074, 2.069,
+             2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042]
+    if df <= 30:
+        return table[df]
+    z = 1.959964
+    return z + (z**3 + z) / (4 * df) + (5 * z**5 + 16 * z**3 + 3 * z) / (96 * df * df)
+
+
 def main() -> None:
     out_root = ROOT / "results" / "experiments" / "structural_ensemble"
     out_root.mkdir(parents=True, exist_ok=True)
@@ -46,7 +59,7 @@ def main() -> None:
             xs = [float(v[key]) for v in values if v[key] not in ("", "nan")]
             mean = statistics.mean(xs)
             row[f"{key}_mean"] = mean
-            row[f"{key}_ci"] = (1.972 * statistics.stdev(xs) / math.sqrt(len(xs))
+            row[f"{key}_ci"] = (t_critical(len(xs) - 1) * statistics.stdev(xs) / math.sqrt(len(xs))
                                 if len(xs) > 1 else 0.0)
         rows.append(row)
     path = out_root / "structure_ensemble.csv"
